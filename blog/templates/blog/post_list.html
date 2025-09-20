@@ -1,57 +1,92 @@
 {% extends "blog/base.html" %}
-
 {% block title %} Posts - Mini Blog {% endblock %}
 
 {% block content %}
-    <h2>All Posts</h2>
+  <h2>All Posts</h2>
 
-    {% if posts %}
-        <table>
-            <thead>
-            <tr>
-                <th>
-                    Header
-                </th>
-                <th>
-                    Author
-                </th>
-                <th>
-                    Date
-                </th>
-            </tr>
-            </thead>
-            <tbody>
-            {% for p in posts %}
-                <tr>
-                    <td>
-                        <a href="{% url 'blog:post_detail' p.slug %}">{{ p.title }}</a>
-                        <span class="muted">{{ p.content|truncatechars:80 }}</span>
-                    </td>
-                    <td>
-                        {{ p.author }}
-                    </td>
-                    <td>
-                        {{ p.created_at|date:"Y-m-d H:i" }}
-                        {% if p.updated_at %} <br>
-                            <span class="muted"> upd: {{ p.updated_at|date:"Y-m-d H:i" }}  </span> {% endif %}
-                    </td>
-                </tr>
-            {% endfor %}
-            </tbody>
-        </table>
+  <form method="get" style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
 
-        <div style="margin-top:12px">
-            {% if page_obj.has_previous %}
-                <a class="btn" href="?q={{ q }}&page={{ page_obj.previous_page_number }}">Previous</a>
-            {% endif %}
-            <span class="muted">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-            {% if page_obj.has_next %}
-                <a class="btn" href="?q={{ q }}&page={{ page_obj.next_page_number }}">Next</a>
-            {% endif %}
-        </div>
 
-    {% else %}
-        <p class="muted">No post exist</p>
-    {% endif %}
+    <div>
+      <label>Category</label><br>
 
+
+      <select id="cat-select" class="form-control" name="cat" style="min-width:220px; margin-top:6px;">
+        <option value="" {% if not cat %}selected{% endif %}>All</option>
+        {% for c in categories %}
+          <option value="{{ c.id }}" {% if cat|add:'' == c.id|stringformat:"s" %}selected{% endif %}>{{ c.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <button class="btn" type="submit">Apply</button>
+      <a class="btn" href="{% url 'blog:post_list' %}">Reset</a>
+
+    </div>
+  </form>
+
+  <script>
+
+    (function(){
+      const input = document.getElementById('cat-filter');
+      const select = document.getElementById('cat-select');
+      if (!input || !select) return;
+      const options = Array.from(select.options);
+      input.addEventListener('input', function(){
+        const q = this.value.toLowerCase().trim();
+        options.forEach(opt => {
+          if (!opt.value) { opt.hidden = false; return; }
+          opt.hidden = q && !opt.text.toLowerCase().includes(q);
+        });
+      });
+    })();
+  </script>
+
+  {% if posts %}
+    <table>
+      <thead>
+        <tr>
+          <th>Header</th>
+          <th>Author</th>
+          <th>Category</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in posts %}
+          <tr>
+            <td>
+              <a href="{% url 'blog:post_detail' slug=p.slug %}">{{ p.title }}</a>
+              <span class="muted">{{ p.content|truncatechars:80 }}</span>
+            </td>
+            <td>{{ p.author }}</td>
+            <td>
+              {% if p.category %}
+                <a href="{% url 'blog:post_list' %}?cat={{ p.category.id }}">{{ p.category.title }}</a>
+              {% else %}—{% endif %}
+            </td>
+            <td>
+              {{ p.created_at|date:"Y-m-d H:i" }}
+              {% if p.updated_at %}<br><span class="muted">upd: {{ p.updated_at|date:"Y-m-d H:i" }}</span>{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div style="margin-top:12px">
+      {% if page_obj.has_previous %}
+        <a class="btn" href="?q={{ q }}&cat={{ cat }}&page={{ page_obj.previous_page_number }}">Previous</a>
+      {% endif %}
+      <span class="muted">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}
+        <a class="btn" href="?q={{ q }}&cat={{ cat }}&page={{ page_obj.next_page_number }}">Next</a>
+      {% endif %}
+    </div>
+  {% else %}
+    <p class="muted">No post exist</p>
+  {% endif %}
 {% endblock %}
+
+

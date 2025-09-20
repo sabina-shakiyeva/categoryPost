@@ -22,4 +22,6 @@ urlpatterns = [
     path('post/<slug:slug>', views.post_detail_by_slug, name='post_detail'),
 
     path('search/',views.post_search,name='post_search'),
+path('category/new', views.category_create, name='category_create'),
+
 ]
